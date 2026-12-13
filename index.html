@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ka">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f7a68">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>ღერების აღრიცხვა</title>
+<style>[hidden]{display:none!important}body{margin:0}
+/* one column, phone first; signature: today's limit drawn as a row of sticks */
+:root{--bg:#eef2f1;--card:#fff;--fg:#14211f;--mute:#5d6e6a;--line:#d3ddda;--accent:#0f7a68;--on:#fff;--over:#c2412d;--filter:#c8904a;--paper:#dfe6e4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1716;--card:#172321;--fg:#e8f0ee;--mute:#93a7a2;--line:#2b3b38;--accent:#3fc2a8;--on:#06201b;--over:#ff7a63;--filter:#d9a35f;--paper:#31423f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1716;--card:#172321;--fg:#e8f0ee;--mute:#93a7a2;--line:#2b3b38;--accent:#3fc2a8;--on:#06201b;--over:#ff7a63;--filter:#d9a35f;--paper:#31423f;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 "Noto Sans Georgian",system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+h1{font-size:18px;margin:0}h2{font-size:14px;margin:0 0 10px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav button{border:0;background:none;color:var(--mute);font-weight:600}
+nav button[aria-selected="true"]{background:var(--accent);color:var(--on)}
+section{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.big{font-size:64px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.big small{font-size:20px;color:var(--mute);font-weight:600}
+.over{color:var(--over)}.mute{color:var(--mute);font-size:13px}
+.sticks{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 6px}
+.stick{width:9px;height:44px;border-radius:3px;background:var(--paper);position:relative;overflow:hidden}
+.stick.used{background:var(--accent)}.stick.used::after{content:"";position:absolute;inset:auto 0 0;height:13px;background:var(--filter)}
+.stick.extra{background:var(--over)}
+#log{width:100%;background:var(--accent);color:var(--on);border:0;font-size:20px;font-weight:800;padding:18px;border-radius:14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+ul{list-style:none;margin:0;padding:0}li{padding:6px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);min-width:0}
+input{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:16px;color:var(--fg)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.primary{background:var(--accent);color:var(--on);border:0;font-weight:600}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:10px}
+#note{border-color:var(--over);font-size:13px}
+</style>
+<main>
+<h1>ღერების აღრიცხვა</h1>
+<nav role="tablist"><button data-t="today">დღეს</button><button data-t="plan">გეგმა</button><button data-t="hist">ისტორია</button></nav>
+<div class="card" id="note" hidden></div>
+
+<section id="today">
+  <div class="card">
+    <div class="mute" id="dateline"></div>
+    <div class="big" id="count">0</div>
+    <div class="sticks" id="sticks" aria-hidden="true"></div>
+    <div id="verdict"></div>
+  </div>
+  <button id="log" disabled>იტვირთება…</button>
+  <div class="card">
+    <button id="urge" disabled style="width:100%;font-weight:600">მინდა მოწევა: 10 წუთი მოვითმინო</button>
+    <div id="waiting" hidden>
+      <div class="row"><b id="left" style="font-size:28px;font-variant-numeric:tabular-nums"></b><button id="won" class="primary">გადავიფიქრე</button></div>
+      <div class="mute" id="waitText"></div>
+    </div>
+    <div class="mute" id="wonToday" style="margin-top:8px"></div>
+  </div>
+  <div class="card stats">
+    <div><span class="mute">ბოლო ღერიდან</span><b id="since">—</b></div>
+    <div><span class="mute">შემდეგი შეიძლება</span><b id="next">—</b></div>
+  </div>
+  <div class="card">
+    <h2>დღევანდელი დროები</h2>
+    <ul id="times"></ul>
+    <div class="row" style="margin-top:10px"><input type="time" id="pastTime" aria-label="გამორჩენილი ღერის დრო"><button id="addPast" disabled style="white-space:nowrap">ჩამატება</button></div>
+    <div class="mute" id="pastMsg">დაგავიწყდა ჩანიშვნა? აირჩიე დრო და ჩაამატე.</div>
+  </div>
+</section>
+
+<section id="plan" hidden>
+  <form class="card" id="f">
+    <h2>შემცირების გეგმა</h2>
+    <div class="form">
+      <label>ახლა დღეში (ღერი)<input id="from" type="number" min="0" max="100" required></label>
+      <label>მიზანი დღეში (ღერი)<input id="to" type="number" min="0" max="100" required></label>
+      <label>ყოველ რამდენ დღეში −1 ღერი<input id="every" type="number" min="1" max="60" placeholder="არასავალდებულო"></label>
+      <label>ან: რამდენ დღეში მიზანზე<input id="days" type="number" min="1" max="2000"></label>
+      <label>დაწყების თარიღი<input id="start" type="date" required></label>
+    </div>
+    <h2 style="margin-top:18px">დღის წესები</h2>
+    <div class="form">
+      <label>ხელით დაყენებული ლიმიტი<input id="manual" type="number" min="0" max="100" placeholder="გეგმის მიხედვით"></label>
+      <label>შუალედი ღერებს შორის (წთ)<input id="gap" type="number" min="0" max="720"></label>
+      <label>კოლოფის ფასი (₾, 20 ღერი)<input id="price" type="number" min="0" step="0.1" placeholder="არასავალდებულო"></label>
+      
+      <label>ახალი დღე იწყება (საათი)<input id="dayStart" type="number" min="0" max="12"></label>
+      <button class="primary" id="save" disabled>შენახვა</button>
+    </div>
+    <div class="mute" id="saved" style="margin-top:8px"></div>
+  </form>
+  <div class="card"><h2>ლიმიტი კვირების მიხედვით</h2><ul id="weeks"></ul></div>
+</section>
+
+<section id="hist" hidden>
+  <div class="card stats">
+    <div><span class="mute">საშუალო (ბოლო 7 სრული დღე)</span><b id="avg">—</b></div>
+    <div><span class="mute">ლიმიტში ჩატეული დღეები</span><b id="kept">—</b></div>
+    <div><span class="mute">გადალახული სურვილი</span><b id="wonAll">0</b></div>
+    <div><span class="mute">დაზოგილი</span><b id="money">—</b></div>
+  </div>
+  <div class="card"><h2>ბოლო 30 ჩაწერილი დღე</h2><div id="chart"></div><div class="mute">სვეტი: მოწეული. ხაზი: იმ დღის ლიმიტი. მკრთალი: არასრული დღე.</div></div>
+  <div class="card"><h2>დღეები</h2><ul id="daylist"></ul></div>
+</section>
+<div class="card"><h2>სათადარიგო ასლი</h2><div class="row"><button id="exp">ასლის შენახვა</button><button id="imp">ასლის ჩატვირთვა</button></div><input type="file" id="file" accept=".json,application/json" hidden><div class="mute" id="bmsg">ჩანაწერები მხოლოდ ამ ტელეფონშია. კვირაში ერთხელ შეინახე ასლი.</div></div>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const DEF={from:20,to:5,days:60,start:null,manual:null,every:null,gap:60,price:null,rate:2.62,dayStart:4,saved:false};
+let S={...DEF},D={},ready=false,col=null,mode="load",formDirty=false;
+const busy={},dirty={};
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const keyOf=ts=>ymd(new Date(ts-S.dayStart*36e5));
+const today=()=>keyOf(Date.now());
+const parse=k=>{const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d,12)};
+const shift=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const hm=ts=>{const d=new Date(ts);return pad(d.getHours())+":"+pad(d.getMinutes())};
+const dur=ms=>{const m=Math.max(0,Math.floor(ms/6e4));return m<60?m+" წთ":Math.floor(m/60)+" სთ "+(m%60)+" წთ"};
+const nice=k=>pad(parse(k).getDate())+"."+pad(parse(k).getMonth()+1);
+function planLimit(i){ if(S.every) return Math.max(S.to,S.from-Math.floor(Math.max(0,i)/S.every)); if(S.days<2) return S.to; const p=Math.min(1,Math.max(0,i/(S.days-1))); return Math.round(S.from+(S.to-S.from)*p); }
+function limitFor(k){ if(!S.saved) return null; if(S.manual!=null) return S.manual; return planLimit(diff(S.start,k)); }
+const dayLimit=k=>k===today()?limitFor(k):(D[k]&&D[k].limit!=null?D[k].limit:null);
+const cnt=d=>d?d.times.length+(d.extra||0):0;
+const body=d=>({times:[...d.times],limit:d.limit??null,...(d.extra?{extra:d.extra}:{}),...(d.partial?{partial:true}:{}),...(d.wait?{wait:d.wait}:{}),...(d.won?{won:d.won}:{})});
+const note=t=>{$("note").textContent=t||"";$("note").hidden=!t};
+
+function persist(id){
+  if(mode==="local"){ try{localStorage.setItem("smoke",JSON.stringify({S,D}))}catch(e){note("ამ ბრაუზერში შენახვა ვერ ხერხდება. გვერდის დახურვისას ჩანაწერები დაიკარგება.")} return; }
+  dirty[id]=true; if(busy[id]) return; busy[id]=true;
+  (async()=>{
+    try{ while(dirty[id]){ dirty[id]=false; await col.doc(id).set(id==="settings"?{...S}:body(D[id])); } note(""); }
+    catch(e){ dirty[id]=true; note("ბოლო ცვლილება ვერ შეინახა. შეამოწმე ინტერნეტი და შეეხე ამ შეტყობინებას."); }
+    busy[id]=false;
+  })();
+}
+$("note").onclick=()=>{Object.keys(dirty).forEach(id=>{if(dirty[id])persist(id)})};
+function setDay(k,times){ D[k]={...D[k],times:times.sort((a,b)=>a-b),limit:k===today()?limitFor(k):(D[k]?.limit??limitFor(k))}; persist(k); render(); }
+
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function render(){
+  const k=today(),times=D[k]?.times||[],n=cnt(D[k]),x0=D[k]?.extra||0,lim=limitFor(k);
+  $("dateline").textContent="დღეს, "+nice(k)+(S.saved&&S.manual==null&&diff(S.start,k)>=0&&diff(S.start,k)<S.days?" · გეგმის დღე "+(diff(S.start,k)+1)+"/"+S.days:"");
+  const c=$("count");c.textContent=n;c.className="big"+(lim!=null&&n>lim?" over":"");
+  if(lim!=null){const s=el("small"," / "+lim+" ღერი");c.append(s)}else c.append(el("small"," ღერი"));
+  const st=$("sticks");st.textContent="";
+  for(let i=0;i<Math.max(n,lim||0);i++) st.append(el("span",null,"stick"+(lim!=null&&i>=lim?" extra":i<n?" used":"")));
+  $("verdict").textContent=lim==null?"ლიმიტი ჯერ არ გაქვს. გახსენი „გეგმა“ და შეინახე.":n<lim?"დარჩა "+(lim-n)+" ღერი":n===lim?"ლიმიტი ამოიწურა":"ლიმიტს გადააჭარბე "+(n-lim)+" ღერით";
+  const ul=$("times");ul.textContent="";
+  if(!n) ul.append(el("li",ready?"დღეს ჯერ არაფერი ჩაგინიშნავს.":"იტვირთება…","mute"));
+  [...times].reverse().forEach((t,i)=>{const li=el("li",null,"row");li.append(el("span",(n-x0-i)+". "+hm(t)));const b=el("button","წაშლა");b.disabled=!ready;b.onclick=()=>setDay(k,D[k].times.filter(x=>x!==t));li.append(b);ul.append(li)});
+  $("log").disabled=$("addPast").disabled=$("save").disabled=!ready;
+  $("log").textContent=ready?"+ მოვწიე ახლა":"იტვირთება…";
+  $("urge").disabled=$("won").disabled=!ready;
+  const w=D[k]?.won||0;$("wonToday").textContent=w?"დღეს გადალახული სურვილი: "+w:"";
+  urgeTick(); tick(); renderWeeks(); renderHist();
+}
+function urgeTick(){
+  const s=D[today()]?.wait,on=!!s;$("urge").hidden=on;$("waiting").hidden=!on;if(!on)return;
+  const sec=Math.max(0,Math.ceil((s+6e5-Date.now())/1000));
+  $("left").textContent=pad(Math.floor(sec/60))+":"+pad(sec%60);
+  $("waitText").textContent=sec?"მოითმინე. თუ მაინც მოწევ, დააჭირე „მოვწიე ახლა“.":"10 წუთი გავიდა. თუ აღარ გინდა, დააჭირე „გადავიფიქრე“.";
+}
+function patchToday(p){const k=today();D[k]={times:[],limit:limitFor(k),...D[k],...p};persist(k);render()}
+$("urge").onclick=()=>patchToday({wait:Date.now()});
+$("won").onclick=()=>patchToday({wait:null,won:(D[today()]?.won||0)+1});
+setInterval(urgeTick,1000);
+function lastSmoke(){let m=0;for(const k in D)for(const t of D[k].times)if(t>m)m=t;return m}
+let shownDay;
+function tick(){
+  const l=lastSmoke(),now=Date.now();
+  $("since").textContent=!l?"—":now-l<864e5?dur(now-l):"დღეს ჯერ არ";
+  const at=l+S.gap*6e4,lim=limitFor(today()),n=cnt(D[today()]);
+  $("next").textContent=lim!=null&&n>=lim?"ხვალ":!S.gap||!l||now>=at?"ახლა":hm(at)+" ("+dur(at-now+59999)+")";
+  if(shownDay&&shownDay!==today()){shownDay=today();render()} shownDay=today();
+}
+function fillForm(){
+  if(formDirty) return;
+  for(const id of["from","to","every","days","manual","gap","price","dayStart"]) $(id).value=S[id]??"";
+  $("start").value=S.start||today();
+}
+function renderWeeks(){
+  const ul=$("weeks");ul.textContent="";
+  if(!S.saved){ul.append(el("li","გეგმის შენახვის შემდეგ აქ კვირეული ლიმიტები გამოჩნდება.","mute"));return}
+  if(S.manual!=null) ul.append(el("li","ახლა მოქმედებს ხელით დაყენებული ლიმიტი: "+S.manual+". გეგმაზე დასაბრუნებლად ველი გაასუფთავე.","mute"));
+  const weeks=Math.ceil(S.days/7);
+  for(let w=0;w<weeks;w++){const a=w*7,b=Math.min(S.days-1,a+6),li=el("li",null,"row"),x=planLimit(a),y=planLimit(b);
+    li.append(el("span","კვირა "+(w+1)+" · "+nice(shift(S.start,a))+"–"+nice(shift(S.start,b))));
+    li.append(el("b",x===y?String(x):x+" → "+y));ul.append(li)}
+}
+function renderHist(){
+  const t=today(),keys=Object.keys(D).sort(),first=keys[0]||t;
+  const past=keys.filter(k=>k<t&&!D[k].partial);
+  const last7=past.slice(-7);
+  $("avg").textContent=last7.length?(last7.reduce((s,k)=>s+cnt(D[k]),0)/last7.length).toFixed(1)+" ღერი":"—";
+  const withLim=past.filter(k=>D[k].limit!=null);
+  $("kept").textContent=withLim.length?withLim.filter(k=>cnt(D[k])<=D[k].limit).length+" / "+withLim.length:"—";
+  const wonAll=keys.reduce((s,k)=>s+(D[k].won||0),0);$("wonAll").textContent=wonAll;
+  if(S.saved&&S.price&&past.some(k=>k>=S.start)){
+    const gel=past.filter(k=>k>=S.start).reduce((s,k)=>s+(S.from-cnt(D[k])),0)*S.price/20;
+    $("money").textContent=gel.toFixed(2)+" ₾";
+  } else $("money").textContent=S.price?"გამოჩნდება პირველი სრული დღის შემდეგ":"ჩაწერე კოლოფის ფასი „გეგმაში“";
+  const days=keys.slice(-30);if(!days.length)days.push(t);
+  const max=Math.max(5,...days.map(k=>Math.max(cnt(D[k]),dayLimit(k)||0)));
+  const W=320,H=140,step=(W-20)/Math.max(14,days.length),y=v=>H-18-v/max*(H-32);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="მოწეული ღერები ბოლო ჩაწერილ დღეებში"><text x="0" y="${y(max)+3}">${max}</text><text x="0" y="${y(0)+3}">0</text>`;
+  days.forEach((k,i)=>{const x=20+i*step,n=D[k]?cnt(D[k]):null,l=dayLimit(k);
+    if(n!=null){s+=`<rect x="${x+3}" y="${y(n)}" width="${step-6}" height="${y(0)-y(n)}" rx="2" opacity="${D[k].partial?.35:1}" fill="var(--${l!=null&&n>l?"over":"accent"})"/>`;}
+    if(l!=null)s+=`<line x1="${x+1}" x2="${x+step-1}" y1="${y(l)}" y2="${y(l)}" stroke="var(--fg)" stroke-width="1.5"/>`;
+    if((days.length-1-i)%4===0)s+=`<text x="${x+step/2}" y="${H-4}" text-anchor="middle">${nice(k)}</text>`});
+  $("chart").innerHTML=s+"</svg>";
+  const ul=$("daylist");ul.textContent="";
+  if(!keys.length) ul.append(el("li","პირველი ჩანაწერის შემდეგ დღეები აქ დაგროვდება.","mute"));
+  for(let k=t,i=0;k>=first&&keys.length&&i<120;k=shift(k,-1),i++){
+    const li=el("li");
+    if(D[k]){const d=el("details"),n=cnt(D[k]),l=dayLimit(k),part=D[k].partial,x=D[k].extra,key=k;
+      d.append(el("summary",nice(k)+" — "+n+" ღერი"+(l!=null?" (ლიმიტი "+l+")":"")+(part?" · არასრული":""),l!=null&&n>l?"over":""));
+      d.append(el("div",(D[k].times.map(hm).join(", ")||(x?"":"არ მოგიწევია"))+(x?" + "+x+" ღერი დროის გარეშე":""),"mute"));
+      if(k<t){const b=el("button",part?"სრულ დღედ ჩათვლა":"არასრულად მონიშვნა");b.disabled=!ready;b.onclick=()=>{D[key]={...D[key],partial:!part};persist(key);render()};d.append(b)}li.append(d)}
+    else if(k<t){li.className="row";li.append(el("span",nice(k)+" — ჩანაწერი არ არის","mute"));const b=el("button","0 იყო");const key=k;b.disabled=!ready;b.onclick=()=>setDay(key,[]);li.append(b)}
+    else continue;
+    ul.append(li)}
+}
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.t));
+function show(t){for(const id of["today","plan","hist"])$(id).hidden=id!==t;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t))}
+$("log").onclick=()=>{const k=today(),now=Date.now(),a=D[k]?.times||[];if(a.length&&now-a[a.length-1]<3000)return;if(D[k])D[k]={...D[k],wait:null};setDay(k,[...a,now]);navigator.vibrate?.(30)};
+$("addPast").onclick=()=>{
+  const v=$("pastTime").value;if(!v){$("pastMsg").textContent="ჯერ დრო აირჩიე.";return}
+  const k=today(),[h,m]=v.split(":").map(Number),d=parse(h<S.dayStart?shift(k,1):k);d.setHours(h,m,0,0);
+  if(d.getTime()>Date.now()){$("pastMsg").textContent="ეს დრო ჯერ არ დამდგარა.";return}
+  setDay(k,[...(D[k]?.times||[]),d.getTime()]);$("pastTime").value="";$("pastMsg").textContent="ჩაემატა "+v;
+};
+$("f").oninput=()=>{formDirty=true;$("saved").textContent=""};
+$("f").onsubmit=e=>{
+  e.preventDefault();if(!ready)return;
+  const num=id=>$(id).value===""?null:Number($(id).value);
+  const ev=num("every");if(!ev&&!num("days")){$("saved").textContent="შეავსე ორი ველიდან ერთი: −1 ღერი რამდენ დღეში, ან რამდენ დღეში მიზანზე.";return}
+  S={from:num("from"),to:num("to"),every:ev,days:ev?Math.max(1,(num("from")-num("to"))*ev+1):num("days"),start:$("start").value,manual:num("manual"),gap:num("gap")||0,price:num("price"),dayStart:num("dayStart")??4,saved:true};
+  persist("settings");
+  const k=today();if(D[k]){D[k]={...D[k],limit:limitFor(k)};persist(k)}
+  formDirty=false;fillForm();render();
+  const perWeek=S.days>1?(S.from-S.to)/(S.days-1)*7:0;
+  $("saved").textContent="შენახულია."+(perWeek>0?" კვირაში საშუალოდ "+perWeek.toFixed(1)+" ღერით ნაკლები.":"");
+};
+
+function useLocal(){
+  mode="local";try{const x=JSON.parse(localStorage.getItem("smoke"));if(x){S={...DEF,...x.S};D=x.D||{}}}catch(e){}
+  ready=true;fillForm();render();
+}
+async function boot(){
+  show("today");fillForm();render();
+  if(!window.claude?.use) return useLocal();
+  const[db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+  const uid=user?await user.id():null;
+  if(!db||!uid) return useLocal();
+  mode="db";col=db.collection("data/users/"+uid);
+  const slow=setTimeout(()=>note("მონაცემები ჯერ ვერ ჩაიტვირთა. შეამოწმე ინტერნეტი."),10000);
+  col.onSnapshot(snap=>{
+    const next={};let s={...DEF};
+    snap.docs.forEach(d=>{const x=d.data();if(d.id==="settings")s={...DEF,...x};else next[d.id]=body({...x,times:x.times||[]})});
+    for(const id in dirty) if(dirty[id]||busy[id]){ if(id==="settings")s=S;else if(D[id])next[id]=D[id] }
+    S=s;D=next;
+    if(!snap.metadata.fromCache){ready=true;clearTimeout(slow);note("")}
+    fillForm();render();
+  },()=>{clearTimeout(slow);note("მონაცემები ვერ ჩაიტვირთა. დახურე და თავიდან გახსენი.")});
+}
+setInterval(tick,15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ready)render()});
+boot();
+$("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({S,D})],{type:"application/json"}));a.download="smoke-"+today()+".json";a.click()};
+$("imp").onclick=()=>$("file").click();
+$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{const x=JSON.parse(await f.text());if(!x.S||!x.D||!Object.values(x.D).every(d=>Array.isArray(d.times)))throw 0;
+    if(Object.keys(D).length&&$("imp").dataset.sure!=="1"){$("imp").dataset.sure="1";$("bmsg").textContent="არსებული ჩანაწერები შეიცვლება. დასადასტურებლად ფაილი კიდევ ერთხელ აირჩიე.";e.target.value="";return}
+    S={...DEF,...x.S};D=x.D;persist();formDirty=false;fillForm();render();$("bmsg").textContent="ასლი ჩაიტვირთა.";$("imp").dataset.sure=""}
+  catch(_){$("bmsg").textContent="ეს ფაილი აპის ასლი არ არის."}
+  e.target.value="";};
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
+navigator.storage?.persist?.();
+})();
+</script>
